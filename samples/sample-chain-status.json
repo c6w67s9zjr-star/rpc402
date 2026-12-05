@@ -1,0 +1,11 @@
+{
+  "blockNumber": 26565081,
+  "blockTimestamp": 1796487023,
+  "chain": "ethereum",
+  "chainId": 1,
+  "demo": true,
+  "gasPriceGwei": "2.553511427",
+  "gasPriceWei": "2553511427",
+  "headAgeSeconds": 8,
+  "paidVia": "demo"
+}

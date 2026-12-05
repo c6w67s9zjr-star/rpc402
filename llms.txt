@@ -1,0 +1,67 @@
+# RPC402
+
+> Composed on-chain reads for AI agents, paid per call in USDC via the x402 protocol — no accounts, no API keys, no subscriptions. Not raw RPC passthrough: RPC402 composes the answer server-side — a wallet's whole balance sheet, a chain's whole status, a transaction with its receipt — in one call that replaces 3–61 raw JSON-RPC calls. Read chains: ethereum, solana, base. Settlement networks: base, solana, polygon. Price: $0.002 USDC flat per call on every endpoint and every settlement network. Protocol: x402 v1 + v2, scheme "exact", asset USDC. Facilitators: PayAI; Coinbase CDP for Base v2. The API is read-only by construction — there is no generic method passthrough.
+
+Base URL: https://rpc.zero-orbit.online
+Machine-readable spec (free): https://rpc.zero-orbit.online/openapi.json (OpenAPI 3, with x-payment-info matching the live 402 responses)
+Health (free): https://rpc.zero-orbit.online/health
+Contact: hello@zero-orbit.online
+
+Free trial: POST /api/chain-status includes a free trial — a small per-IP daily free quota is being rolled out for that endpoint, so an unpaid chain-status call may be served free while your IP's daily quota remains; once the quota is used (or if the trial is unavailable), the standard $0.002 USDC x402 price applies. All other endpoints are paid per call with no free quota.
+
+## How payment works
+
+Call any endpoint unpaid: the response is HTTP 402 with the full payment requirements — the v1 `accepts` array in the JSON body (all three settlement networks, 2000 atomic USDC = $0.002) plus the v2 PAYMENT-REQUIRED header. Pay with any x402 client and retry with the payment header. Input validation runs before payment verification, so a malformed request is a 400 — never a charge. Make-good policy: if a paid call fails after settlement (a 502, or a 400 discovered only after chain state was consulted), RPC402 automatically issues a free single-use re-call credit for the same endpoint and the same input, valid for 24 hours — you never pay twice for the same answer. If every upstream is unreachable the endpoint returns an honest 502; a result is never fabricated, and degraded-but-answerable reads come back marked (partial / per-entry error).
+
+## Endpoints (all $0.002 USDC flat, settlement on Base · Solana · Polygon)
+
+### POST /api/token-balance — one token balance, composed
+
+Request body (JSON): {"chain": "ethereum", "wallet": "0x…", "token": "0x…"}
+An ERC-20 balance with decimals and symbol resolved in one upstream batch; on Solana, the wallet's SPL token accounts for the mint are summed and the mint's decimals resolved (Solana symbol is honestly null — SPL mints carry no on-chain symbol). Returns raw balance, decimals, symbol and the formatted amount.
+Sample output (real): https://rpc.zero-orbit.online/samples/sample-token-balance.json
+
+### POST /api/wallet-balances — the whole balance sheet in one call
+
+Request body (JSON): {"chain": "ethereum", "wallet": "0x…", "tokens": ["0x…", "…"]}
+Native balance plus up to 20 token balances, fetched as a single upstream batch. A token that fails degrades to a marked entry with partial: true; only a dead native read fails the call.
+Sample output (real): https://rpc.zero-orbit.online/samples/sample-wallet-balances.json
+
+### POST /api/chain-status — chain status bundle
+
+Request body (JSON): {"chain": "ethereum"}
+EVM: block number, chain id, gas price (wei + gwei), head block timestamp and age. Solana: slot, block height, epoch, latest blockhash, cluster health. See the free-trial note above for this endpoint.
+Sample output (real): https://rpc.zero-orbit.online/samples/sample-chain-status.json
+
+### POST /api/tx-lookup — transaction + receipt, composed
+
+Request body (JSON): {"chain": "ethereum", "hash": "0x…"}
+A transaction and its receipt as one answer: found / status (confirmed · pending · not_found), success, confirmations, value, gas used and effective gas price. Solana: slot, block time, fee, success. A nonexistent hash is a 200 with found: false — "not there" is a successful answer, not an error.
+Sample output (real): https://rpc.zero-orbit.online/samples/sample-tx-lookup.json
+
+### POST /api/event-logs — contract event logs over a bounded range
+
+Request body (JSON): {"chain": "ethereum", "address": "0x…", "fromBlock": 26565074, "toBlock": 26565076}
+EVM eth_getLogs for one contract: 2,000-block range cap, 1,000-entry result cap (truncated: true when hit), with a chunked-fetch fallback when an upstream enforces a narrow range limit. Solana has no block-range log query; the endpoint returns the account's latest transaction signatures instead and says so in a note field.
+Sample output (real): https://rpc.zero-orbit.online/samples/sample-event-logs.json
+
+In all request bodies, `chain` is the chain to READ (ethereum | solana | base) — it is independent of the settlement network you pay on.
+
+## Payment details (payTo)
+
+| Settlement network | USDC asset | payTo |
+|---|---|---|
+| Base | 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 | 0xAF7d3eAc06bEd94ACAdcab68c55Ea626d82D9915 |
+| Solana | EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v | AfRirTZ1gpb8W6Vfgx8vifFTovQhTLkUq7z1s8QsfNZg |
+| Polygon | 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359 | 0xAF7d3eAc06bEd94ACAdcab68c55Ea626d82D9915 |
+
+Payments are verified and settled through the facilitators; funds go directly to the payTo wallets above — the server holds no keys and takes no custody. Upstreams: Alchemy (EVM) and Helius (Solana) first when keyed, public RPC as failover.
+
+## Links
+
+- [Landing page](https://rpc.zero-orbit.online/): endpoints, prices, benchmark evidence (382/382 fields = 100% vs independent ground truth in both local and production environments; 15/15 endpoint × chain combinations)
+- [OpenAPI spec](https://rpc.zero-orbit.online/openapi.json)
+- [RPC402 on x402scan](https://www.x402scan.com/server/3c748d7f-2501-44ce-a466-eb9d157ada8c)
+- Client examples (JavaScript + Python): see the public `rpc402` client-snippet repository (examples/call.mjs, examples/call.py)
+
+Read results reflect live chain state at the moment of the call and can change from block to block; they are data, not financial advice.
