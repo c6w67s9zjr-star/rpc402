@@ -86,4 +86,4 @@ data, not financial advice.
 
 ## Free token checks on Telegram
 
-From the same team: [@ZeroOrbit402Bot](https://t.me/ZeroOrbit402Bot?start=gh_rpc) is a free Telegram bot that pairs the Radar402 safety verdict with the Smart402 smart-money view — paste any Solana or EVM contract in DM, or [add the bot to your group](https://t.me/ZeroOrbit402Bot?startgroup) for in-chat checks.
+From the same team: [@ZeroOrbit402Bot](https://t.me/ZeroOrbit402Bot?start=gh_rpc) is a free Telegram bot that pairs the Radar402 safety verdict with the Smart402 smart-money view — paste any Solana or EVM contract in DM, or [add the bot to your group](https://t.me/ZeroOrbit402Bot?startgroup) for in-chat checks. For groups, the group plan (1000 Stars ≈ $19.99 / 30 days) adds auto-scan of posted contracts, 1,000 checks/day and change alerts for liquidity pulled (≥50% drop), deployer selling, top holders dumping and mint/freeze authority changes.
